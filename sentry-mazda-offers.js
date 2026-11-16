@@ -192,6 +192,12 @@
         + '</div>'
       : '';
 
+    // Vehicle image links to the same URL as the Shop Now button
+    var imgTag  = '<img alt="' + year + ' MAZDA ' + model + '" src="' + imgSrc + '" class="acs-img-full-width acs-offer-img">';
+    var imgHTML = (ctaURL && ctaURL !== '#')
+      ? '<a href="' + ctaURL + '" class="acs-offer-img-link" style="display:block;">' + imgTag + '</a>'
+      : imgTag;
+
     return '<div class="acs-six-md acs-four-xl acs-four-3xl acs-columns acs-my-3">'
       + '<div class="acs-offer-cell">'
       + '<div class="acs-p-5 acs-text-center">'
@@ -199,7 +205,7 @@
       + '<h2 class="acs-h5 acs-accent2 acs-uppercase acs-bold">' + model + '</h2>'
       + (trim ? '<p>' + trim + '</p>' : '')
       + '</div>'
-      + '<img alt="' + year + ' MAZDA ' + model + '" src="' + imgSrc + '" class="acs-img-full-width acs-offer-img">'
+      + imgHTML
       + '<div class="acs-p-5"><div class="acs-text-center">'
       + stockLine + salePriceHTML + offersHTML
       + '</div></div>'
