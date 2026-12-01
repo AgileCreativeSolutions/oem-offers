@@ -140,8 +140,8 @@ hide(callEl);
 // ---------- MAIN ----------
 async function updateOffersFromSheet() {
 const csvTabs = {
-"LEASE": 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSVlDeBDpVWbm6feb9LwuQuX6OpRmi0ktrKnR5Qe4BBaFZBPCqCCHwAm30uLlAv-g/pub?output=csv&gid=1386781097',
-"MGR":   { url: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSVlDeBDpVWbm6feb9LwuQuX6OpRmi0ktrKnR5Qe4BBaFZBPCqCCHwAm30uLlAv-g/pub?output=csv&gid=942788749', skipTitleRow: true }
+"LEASE": 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRtE7or0UFk7mf0XRILSwhSvp1ZqV8OpwdNKP4JqdC49Ub7dFYYYzTLQ4EkQQS1YqoxvYMruM-oISuC/pub?output=csv&gid=1386781097',
+"MGR":   { url: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRtE7or0UFk7mf0XRILSwhSvp1ZqV8OpwdNKP4JqdC49Ub7dFYYYzTLQ4EkQQS1YqoxvYMruM-oISuC/pub?output=csv&gid=942788749', skipTitleRow: true }
 };
 const modelData = await fetchAndMergeTabs(csvTabs);
 
