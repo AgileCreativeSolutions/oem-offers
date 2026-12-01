@@ -65,7 +65,7 @@ function cellVal(data, key) {
 // ---------- MAIN ----------
 async function updateOffersFromSheet() {
   const csvTabs = {
-    "JT": "https://docs.google.com/spreadsheets/d/e/2PACX-1vSVlDeBDpVWbm6feb9LwuQuX6OpRmi0ktrKnR5Qe4BBaFZBPCqCCHwAm30uLlAv-g/pub?output=csv&gid=901719774"
+    "JT": "https://docs.google.com/spreadsheets/d/e/2PACX-1vRtE7or0UFk7mf0XRILSwhSvp1ZqV8OpwdNKP4JqdC49Ub7dFYYYzTLQ4EkQQS1YqoxvYMruM-oISuC/pub?output=csv&gid=901719774"
   };
 
   const modelData = await fetchAndMergeTabs(csvTabs);
