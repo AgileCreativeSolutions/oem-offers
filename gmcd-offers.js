@@ -54,8 +54,8 @@ async function updateOffersFromSheet() {
   const csvTabs = {
     // Publish each tab separately in Google Sheets:
     // File → Share → Publish to web → select tab → CSV → copy URL
-    "Leases":    "https://docs.google.com/spreadsheets/d/e/2PACX-1vSAJKgxkXiZ_X9w0Fh0ViMS3mLvATteQ0tSNtxVVuaZ2EsGJxv_lsZ9QgJN84tKYw/pub?output=csv",
-    "Discounts": "https://docs.google.com/spreadsheets/d/e/2PACX-1vSAJKgxkXiZ_X9w0Fh0ViMS3mLvATteQ0tSNtxVVuaZ2EsGJxv_lsZ9QgJN84tKYw/pub?output=csv&gid=669295447"
+    "Leases":    "https://docs.google.com/spreadsheets/d/e/2PACX-1vQfy50HBk4thmvO9SlAXWFsKNEdVRPoBagfCe7YwUc69B2-O6aUZnopiUFlE7-BZRvHn5QR4hN3C5-u/pub?output=csv",
+    "Discounts": "https://docs.google.com/spreadsheets/d/e/2PACX-1vQfy50HBk4thmvO9SlAXWFsKNEdVRPoBagfCe7YwUc69B2-O6aUZnopiUFlE7-BZRvHn5QR4hN3C5-u/pub?output=csv&gid=669295447"
   };
 
   const modelData = await fetchAndMergeTabs(csvTabs);
