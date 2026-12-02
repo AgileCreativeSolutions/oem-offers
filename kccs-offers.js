@@ -225,8 +225,19 @@ function renderAll(modelData) {
     }
 
     if (source === "specials") {
-      Object.entries(SPECIALS_HIDE).forEach(([label, cls]) => {
-        if (isHide(data[label]?.value)) { const el = section.querySelector(`.${cls}`); if (el) el.style.display = "none"; }
+      // Offer cards 1-4: "Offer N Card" = hide hides the card AND its disclaimer.
+      // Empty disclaimer paragraphs are hidden too so they leave no gap.
+      const visibleOffers = [];
+      [1, 2, 3, 4].forEach(i => {
+        const isVisible = !isHide(data[`Offer ${i} Card`]?.value);
+        const cardEl = section.querySelector(`.offer-${i}-card`);
+        if (cardEl && !isVisible) cardEl.style.display = "none";
+
+        const hasDisc = !!(data[`Offer ${i} Disclaimer`]?.value || '').trim();
+        const discEl = section.querySelector(`.offer-${i}-disclaimer`);
+        if (discEl && (!isVisible || !hasDisc)) discEl.style.display = "none";
+
+        if (isVisible) visibleOffers.push(i);
       });
       // savings band: hide if empty
       const band = section.querySelector('.savings-band');
@@ -236,6 +247,12 @@ function renderAll(modelData) {
         const val = data[key]?.value; if (val == null) return;
         const el = section.querySelector(`.${cls}`); if (el) el.textContent = val;
       });
+
+      // Disclaimer dropdown: only show if a VISIBLE offer has disclaimer text.
+      const hasDisclaimer = visibleOffers
+        .some(i => (data[`Offer ${i} Disclaimer`]?.value || '').trim());
+      const details = section.querySelector('details');
+      if (details) details.style.display = hasDisclaimer ? '' : 'none';
       Object.entries(SPECIALS_LINK).forEach(([cls, key]) => {
         const value = data[key]?.value; if (!value) return;
         try { const url = new URL(value, location.origin);
