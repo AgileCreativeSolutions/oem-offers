@@ -19,6 +19,11 @@
  *                              (third / half / full) and optional colors
  *   theme    (gid 1748203911)— "Page Theme": colors and background images
  *                              for every section (Field / Value columns)
+ *   next     (gid 1748203912)— "Next Event Theme": same rows plus Start Date,
+ *                              End Date and Event Banner fields. Live pages
+ *                              use it between those dates (Eastern time);
+ *                              pages with data-gst-preview="next-event"
+ *                              always use it. Blank cells keep Page Theme.
  *   event    (gid 484127685) — Event Banner: logo, tagline, car cuts,
  *                              Background Color, Text Color (hex)
  *   programs (gid 2028269504)— Special Programs
@@ -42,6 +47,7 @@
     tz_banner: '34597066',   // "Triple Zero Banner" — stat items + CTA
     promo:    '1474562913', // "Specials Banners" — offer cards under Triple Zero
     theme:    '1748203911', // "Page Theme" — section colors / background images
+    next:     '1748203912', // "Next Event Theme" — scheduled event theme + banner
     event:    '484127685',  // "Event Banner" — top-of-page banner
     programs: '2028269504',
     used:     '437612271',   // Used / Pre-Owned Specials
@@ -240,7 +246,10 @@
   // as its fallback, so a blank or invalid cell simply keeps the default.
   // The last theme is cached so repeat visits paint in the event colors
   // before the sheet answers.
-  const THEME_CACHE = 'gst_theme_v1';
+  // Test page: <div data-gst-preview="next-event"></div> (or ?gst-preview=next-event)
+  const PREVIEW_NEXT = !!document.querySelector('[data-gst-preview="next-event"]') ||
+    /[?&]gst-preview=next-event(&|$)/i.test(window.location.search);
+  const THEME_CACHE = PREVIEW_NEXT ? 'gst_theme_preview_v1' : 'gst_theme_v1';
   const THEME_MAP = {
     'Specials Background':             ['--gst-specials-bg', 'color'],
     'Specials Background Image':       ['--gst-specials-bg-img', 'image'],
@@ -331,11 +340,66 @@
     Object.keys(vars || {}).forEach(prop => root.style.setProperty(prop, vars[prop]));
   }
 
-  function buildTheme(csvText) {
-    if (!csvText) return; // tab missing or offline: keep cached / default look
-    const vars = themeVars(csvToFieldMap(csvText));
+  function buildTheme(csvText, nextFields) {
+    // tab missing or offline with no event running: keep cached / default look
+    if (!csvText && !nextFields) return;
+    const merged = Object.assign({}, csvToFieldMap(csvText));
+    if (nextFields) {
+      Object.keys(nextFields).forEach(k => { if (nextFields[k]) merged[k] = nextFields[k]; });
+    }
+    const vars = themeVars(merged);
     applyTheme(vars);
     cacheSet(THEME_CACHE, vars);
+  }
+
+  // ── Next Event Theme (scheduled) ──────────────────────────────────
+  // Dates compare as YYYY-MM-DD in Eastern time (the dealer is in Tampa),
+  // inclusive at both ends. Missing or unreadable dates = never active on
+  // the live page, so a half-filled tab can't switch anything by accident.
+  function pad2(n) { return String(n).padStart(2, '0'); }
+
+  function sheetDate(val) {
+    const v = (val || '').trim();
+    let m = v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+    if (m) return m[1] + '-' + pad2(m[2]) + '-' + pad2(m[3]);
+    m = v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})$/);
+    if (m) return (m[3].length === 2 ? '20' + m[3] : m[3]) + '-' + pad2(m[1]) + '-' + pad2(m[2]);
+    const d = v ? new Date(v) : null; // "Dec 26, 2026" and similar
+    return d && !isNaN(d) ? d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) : '';
+  }
+
+  function todayEastern() {
+    try {
+      return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    } catch {
+      const d = new Date();
+      return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+    }
+  }
+
+  function nextEventActive(fields) {
+    if (PREVIEW_NEXT) return true;
+    const start = sheetDate(fields['Start Date']);
+    const end   = sheetDate(fields['End Date']);
+    if (!start || !end) return false;
+    const today = todayEastern();
+    return today >= start && today <= end;
+  }
+
+  // Next Event Theme rows -> Event Banner tab field names
+  const NEXT_BANNER_FIELDS = {
+    'Event Banner Logo':             'Event Logo',
+    'Event Banner Logo Alt':         'Event Logo Alt',
+    'Event Banner Tagline':          'Event Tagline',
+    'Event Banner Car Cuts':         'Car Cuts',
+    'Event Banner Background Color': 'Background Color',
+    'Event Banner Text Color':       'Text Color',
+  };
+
+  function nextBannerOverride(fields) {
+    const out = {};
+    Object.keys(NEXT_BANNER_FIELDS).forEach(k => { if (fields[k]) out[NEXT_BANNER_FIELDS[k]] = fields[k]; });
+    return Object.keys(out).length ? out : null;
   }
 
   // ── Skeleton loaders ───────────────────────────────────────────────
@@ -608,12 +672,15 @@
   // Background Color and Text Color. Either image can be left blank and the
   // row still balances. Both color fields take a hex value (# optional);
   // blank or invalid leaves the page's default color for that property.
-  async function buildEventBanner(csvText) {
+  async function buildEventBanner(csvText, override) {
     const sec = document.getElementById('gst-event-banner');
     if (!sec) return;
 
     const items = csvToOffers(csvText || '');
-    const data  = items.find(isVisible);
+    let data    = items.find(isVisible);
+    // During a scheduled event (or on the test page) the Next Event Theme's
+    // banner fields replace the Event Banner tab's, field by field.
+    if (override) data = Object.assign({}, data || {}, override);
     if (!data) { sec.remove(); return; }
 
     const logoUrl = data['Event Logo'] || '';
@@ -1096,20 +1163,26 @@
         const leaseCsv = await fetchTab(TABS.leases399);
         await buildVehicleCards(csvToOffers(leaseCsv));
       } else {
-        const [leaseCsv, eventCsv, tzCsv, promoCsv, programsCsv, themeCsv] = await Promise.all([
+        const [leaseCsv, eventCsv, tzCsv, promoCsv, programsCsv, themeCsv, nextCsv] = await Promise.all([
           fetchTab(TABS.lease),
           fetchTab(TABS.event).catch(() => ''),
           fetchTab(TABS.tz_banner).catch(() => ''),
           fetchTab(TABS.promo).catch(() => ''),
           fetchTab(TABS.programs),
           fetchTab(TABS.theme).catch(() => ''),
+          fetchTab(TABS.next).catch(() => ''),
         ]);
 
-        buildTheme(themeCsv);
+        const nextAll    = nextCsv ? csvToFieldMap(nextCsv) : {};
+        const nextOn     = !!nextCsv && nextEventActive(nextAll);
+        const nextFields = nextOn ? nextAll : null;
+        console.info('[gst-offers] theme: ' + (nextOn ? 'Next Event Theme' + (nextAll['Event Name'] ? ' (' + nextAll['Event Name'] + ')' : '') + (PREVIEW_NEXT ? ' [preview]' : '') : 'Page Theme'));
+
+        buildTheme(themeCsv, nextFields);
 
         await Promise.all([
           buildVehicleCards(csvToOffers(leaseCsv)),
-          buildEventBanner(eventCsv),
+          buildEventBanner(eventCsv, nextFields ? nextBannerOverride(nextFields) : null),
           buildIncludesBar(),
           buildTripleZeroBanner(tzCsv),
           buildPromoBlocks(csvToOffers(promoCsv)),
