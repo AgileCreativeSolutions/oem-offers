@@ -14,7 +14,11 @@
  *   lease    (gid 479064372) — "Special Offers": vehicle cards, 4 offers each
  *   leases399(gid 1066747404)— "$399 Leases": vehicle cards, same schema
  *   tz_banner(gid 34597066) — Triple Zero Banner: 4 stat items + CTA
- *   promo    (gid 1474562913)— Promo Blocks: 1 full width, 2 side by side
+ *   promo    (gid 1474562913)— "Specials Banners": offer cards under Triple
+ *                              Zero, any count, per-card Card Width
+ *                              (third / half / full) and optional colors
+ *   theme    (gid 1748203911)— "Page Theme": colors and background images
+ *                              for every section (Field / Value columns)
  *   event    (gid 484127685) — Event Banner: logo, tagline, car cuts,
  *                              Background Color, Text Color (hex)
  *   programs (gid 2028269504)— Special Programs
@@ -36,7 +40,8 @@
     lease:    '479064372',   // "Special Offers" — vehicle cards
     leases399: '1066747404', // "$399 Leases" — vehicle cards
     tz_banner: '34597066',   // "Triple Zero Banner" — stat items + CTA
-    promo:    '1474562913', // "Promo Blocks" — replaces Gettel's Got It
+    promo:    '1474562913', // "Specials Banners" — offer cards under Triple Zero
+    theme:    '1748203911', // "Page Theme" — section colors / background images
     event:    '484127685',  // "Event Banner" — top-of-page banner
     programs: '2028269504',
     used:     '437612271',   // Used / Pre-Owned Specials
@@ -229,6 +234,110 @@
     return /^([0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(v) ? '#' + v : '';
   }
 
+  // ── Page Theme (sheet-driven colors) ──────────────────────────────
+  // The Page Theme tab is Field / Value rows. Each field maps to a CSS
+  // custom property that the page stylesheet reads with the December look
+  // as its fallback, so a blank or invalid cell simply keeps the default.
+  // The last theme is cached so repeat visits paint in the event colors
+  // before the sheet answers.
+  const THEME_CACHE = 'gst_theme_v1';
+  const THEME_MAP = {
+    'Specials Background':             ['--gst-specials-bg', 'color'],
+    'Specials Background Image':       ['--gst-specials-bg-img', 'image'],
+    'Specials Headline Color':         ['--gst-specials-title', 'color'],
+    'Specials Text Color':             ['--gst-specials-text', 'color'],
+    'Anchor Link Color':               ['--gst-anchor', 'color'],
+    'Includes Bar Background':         ['--gst-inc-bg', 'color'],
+    'Includes Tag Background':         ['--gst-inc-tag-bg', 'color'],
+    'Includes Text Color':             ['--gst-inc-text', 'color'],
+    'Card Background':                 ['--gst-card-bg', 'color'],
+    'Card Image Background Color':     ['--gst-card-img-bg', 'color'],
+    'Card Image Background Image':     ['--gst-card-img-bg-img', 'image'],
+    'Callout Bar Background':          ['--gst-callout-bg', 'color'],
+    'Callout Bar Text Color':          ['--gst-callout-text', 'color'],
+    'Maintenance Bar Background':      ['--gst-maint-bg', 'color'],
+    'Maintenance Bar Text Color':      ['--gst-maint-text', 'color'],
+    'Card Title Color':                ['--gst-card-title', 'color'],
+    'Offer Label Color':               ['--gst-offer-label', 'color'],
+    'Offer Headline Color':            ['--gst-offer-headline', 'color'],
+    'Primary Button Background':       ['--gst-btn1-bg', 'color'],
+    'Primary Button Text Color':       ['--gst-btn1-text', 'color'],
+    'Secondary Button Background':     ['--gst-btn2-bg', 'color'],
+    'Secondary Button Text Color':     ['--gst-btn2-text', 'color'],
+    'Offers Section Background':       ['--gst-offers-bg', 'color'],
+    'Offers Section Background Image': ['--gst-offers-bg-img', 'image'],
+    'Triple Zero Background':          ['--gst-tz-bg', 'color'],
+    'Triple Zero Text Color':          ['--gst-tz-text', 'color'],
+    'Triple Zero Number Color':        ['--gst-tz-value', 'color'],
+    'Triple Zero Button Background':   ['--gst-tz-btn-bg', 'color'],
+    'Triple Zero Button Text Color':   ['--gst-tz-btn-text', 'color'],
+    'Banner Card Background':          ['--gst-promo-bg', 'color'],
+    'Banner Card Text Color':          ['--gst-promo-text', 'color'],
+    'Banner Card Highlight Color':     ['--gst-promo-highlight', 'color'],
+    'Banner Button Background':        ['--gst-promo-btn-bg', 'color'],
+    'Banner Button Text Color':        ['--gst-promo-btn-text', 'color'],
+    'Programs Background':             ['--gst-sp-bg', 'color'],
+    'Programs Headline Color':         ['--gst-sp-title', 'color'],
+    'Programs Text Color':             ['--gst-sp-text', 'color'],
+    'Programs Eyebrow Color':          ['--gst-sp-eyebrow', 'color'],
+    'Programs Button Background':      ['--gst-sp-btn-bg', 'color'],
+    'Programs Button Text Color':      ['--gst-sp-btn-text', 'color'],
+  };
+
+  // Accepts any CSS color; bare hex without "#" is allowed too.
+  function cssColor(val) {
+    let v = (val || '').trim();
+    if (!v) return '';
+    if (/^([0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(v)) v = '#' + v;
+    try { return (window.CSS && CSS.supports('color', v)) ? v : ''; } catch { return ''; }
+  }
+
+  function cssImage(val) {
+    const v = (val || '').trim();
+    if (!/^(https?:)?\/\//i.test(v) && !/^\//.test(v)) return '';
+    return 'url("' + v.replace(/["\\\n\r]/g, '') + '")';
+  }
+
+  // Field / Value tab -> { field: value }. Reads the column headed "Value"
+  // so the reference Default / notes columns never leak into the page.
+  function csvToFieldMap(text) {
+    const rows = parseCsv(text || '');
+    const h = rows.findIndex(r => (r[0] || '').trim().toLowerCase() === 'field');
+    if (h === -1) return {};
+    let col = rows[h].findIndex(c => (c || '').trim().toLowerCase() === 'value');
+    if (col < 1) col = 1;
+    const out = {};
+    for (let i = h + 1; i < rows.length; i++) {
+      const f = (rows[i][0] || '').trim();
+      if (f) out[f] = (rows[i][col] || '').trim();
+    }
+    return out;
+  }
+
+  // Resolve the sheet values into { '--var': 'css value' }
+  function themeVars(fields) {
+    const vars = {};
+    Object.keys(THEME_MAP).forEach(name => {
+      const [prop, kind] = THEME_MAP[name];
+      const v = kind === 'image' ? cssImage(fields[name]) : cssColor(fields[name]);
+      if (v) vars[prop] = v;
+    });
+    return vars;
+  }
+
+  function applyTheme(vars) {
+    const root = document.documentElement;
+    Object.keys(THEME_MAP).forEach(name => root.style.removeProperty(THEME_MAP[name][0]));
+    Object.keys(vars || {}).forEach(prop => root.style.setProperty(prop, vars[prop]));
+  }
+
+  function buildTheme(csvText) {
+    if (!csvText) return; // tab missing or offline: keep cached / default look
+    const vars = themeVars(csvToFieldMap(csvText));
+    applyTheme(vars);
+    cacheSet(THEME_CACHE, vars);
+  }
+
   // ── Skeleton loaders ───────────────────────────────────────────────
   // Card templates don't exist as real content until a fetch resolves and
   // the builder clones them, so there's nothing to attach a "loading" state
@@ -336,7 +445,7 @@
           setText(card, 'vehicle-callout-text', callout);
           calloutBar.style.display = '';
           const imgEl   = card.querySelector('.offer-image');
-          const imgWell = imgEl ? imgEl.closest('.acs-bg-gray') : null;
+          const imgWell = imgEl ? imgEl.closest('.gst-img-well, .acs-bg-gray') : null;
           if (imgWell) imgWell.classList.remove('acs-br-tl-2', 'acs-br-tr-2');
         } else {
           calloutBar.style.display = 'none';
@@ -352,14 +461,25 @@
       // If no maintenance value, hide the accent bar entirely
       const maintEl = card.querySelector('.maintenance');
       if (maintEl && !(tr ? tr.Maintenance : v['Maintenance'])) {
-        const bar = maintEl.closest('.acs-bg-accent');
+        const bar = maintEl.closest('.gst-maint-bar, .acs-bg-accent5, .acs-bg-accent');
         if (bar) bar.style.display = 'none';
       }
 
-      // Image
+      // Image. A Car Cut URL wins: the transparent cut sits on the themed
+      // well (Card Image Background Image, falling back to the background
+      // color). No cut = the full-bleed photo from Image URL, as before.
       const img = card.querySelector('.offer-image');
       if (img) {
-        if (v['Image URL']) img.src = v['Image URL'];
+        const cut = (v['Car Cut URL'] || '').trim();
+        if (cut) {
+          img.src = cut;
+          img.classList.remove('acs-object-fit');
+          img.classList.add('gst-car-cut');
+          const well = img.closest('.gst-img-well, .acs-bg-gray');
+          if (well) well.classList.add('gst-has-cut');
+        } else if (v['Image URL']) {
+          img.src = v['Image URL'];
+        }
         img.alt = (v['Year'] ? v['Year'] + ' ' : '') + (v['Model'] || '');
         if ((v['Flip Image'] || '').toLowerCase() === 'yes') img.style.transform = 'scaleX(-1)';
       }
@@ -627,13 +747,28 @@
     }
 
     sec.style.display = '';
+    revealOffersSection();
   }
 
-  // ── Section: Promo Blocks (replaces Gettel's Got It) ───────────────
-  // Field rows x Item columns. Every item column is one card, carrying its
-  // own eyebrow, title, subtitle, CTA and disclaimer. One visible card runs
-  // full width; two sit 50/50 from tablet up. Card 1 is the light panel,
-  // card 2 the black one, by position rather than by any sheet value.
+  // Triple Zero and the Specials Banners share one full-bleed wrapper so the
+  // section background (and any background image) runs unbroken behind both.
+  // It stays hidden until at least one of them has content.
+  function revealOffersSection() {
+    const w = document.getElementById('gst-offers-section');
+    if (w) w.style.display = '';
+  }
+
+  // ── Section: Specials Banners (offer cards under Triple Zero) ──────
+  // Field rows x Item columns, one card per visible column, in column order.
+  // Card Width row: third | half | full (blank keeps the old behavior: one
+  // card full width, two or more split 50/50). Background Color, Text Color
+  // and Highlight Color rows override the Page Theme for that card only.
+  const PROMO_WIDTHS = {
+    full:  'acs-twelve acs-columns',
+    half:  'acs-twelve acs-six-md acs-columns',
+    third: 'acs-twelve acs-four-lg acs-columns',
+  };
+
   async function buildPromoBlocks(offers) {
     const sec = document.getElementById('gst-promo-blocks');
     const tpl = document.querySelector('.promo-block[data-promo]');
@@ -645,51 +780,60 @@
 
     let eyebrows = active.map(o => o['Section Eyebrow']  || '');
     let titles   = active.map(o => o['Section Title']    || '');
-    let subs     = active.map(o => o['Section Subtitle'] || '');
     let labels   = active.map(o => o['Label']            || '');
+    let tags     = active.map(o => o['Tagline']          || '');
+    let subs     = active.map(o => o['Section Subtitle'] || '');
     let ctas     = active.map(o => o['CTA Text']         || '');
     let discls   = active.map(o => o['Disclaimer']       || '');
 
     if (IS_ES) {
-      [eyebrows, titles, subs, labels, ctas, discls] = await Promise.all([
-        translateBatch(eyebrows), translateBatch(titles), translateBatch(subs),
-        translateBatch(labels), translateBatch(ctas), translateBatch(discls),
+      [eyebrows, titles, labels, tags, subs, ctas, discls] = await Promise.all([
+        translateBatch(eyebrows), translateBatch(titles), translateBatch(labels),
+        translateBatch(tags), translateBatch(subs), translateBatch(ctas), translateBatch(discls),
       ]);
     }
 
-    // One card fills the row; two split it.
-    const widths = active.length > 1 ? 'acs-twelve acs-six-md acs-columns' : 'acs-twelve acs-columns';
+    const fallbackWidth = active.length > 1 ? 'half' : 'full';
 
     active.forEach((o, i) => {
       const card = tpl.cloneNode(true);
       card.setAttribute('data-promo', String(i + 1));
-      card.className = widths + ' acs-my-2 acs-flex promo-block';
+      const w = (o['Card Width'] || '').trim().toLowerCase();
+      card.className = (PROMO_WIDTHS[w] || PROMO_WIDTHS[fallbackWidth]) + ' acs-my-2 acs-flex promo-block';
 
+      // Per-card colors ride on the card as the same custom properties the
+      // Page Theme sets on the page, so they win for this card only.
       const cell = card.querySelector('.promo-cell');
-      const dark = i === 1;
-      if (cell) cell.classList.add(dark ? 'promo-dark' : 'promo-light');
+      if (cell) {
+        const bg = cssColor(o['Background Color']);
+        const tx = cssColor(o['Text Color']);
+        const hl = cssColor(o['Highlight Color']);
+        if (bg) cell.style.setProperty('--gst-promo-bg', bg);
+        if (tx) cell.style.setProperty('--gst-promo-text', tx);
+        if (hl) cell.style.setProperty('--gst-promo-highlight', hl);
+      }
 
       setText(card, 'promo-eyebrow', eyebrows[i]);
       if (eyebrows[i]) {
         const eb = card.querySelector('.promo-eyebrow');
         if (eb) eb.style.display = '';
       }
-      setText(card, 'promo-title', titles[i]);
-      setText(card, 'promo-sub',   subs[i]);
-      setText(card, 'promo-label', labels[i]);
+      setText(card, 'promo-title',   titles[i]);
+      setText(card, 'promo-label',   labels[i]);
+      setText(card, 'promo-tagline', tags[i]);
+      setText(card, 'promo-sub',     subs[i]);
+
+      // A tagline tucks up under the big line (the Holiday Deal layout)
+      if (tags[i]) {
+        const lb = card.querySelector('.promo-label');
+        if (lb && lb.classList.contains('acs-mb-4')) { lb.classList.remove('acs-mb-4'); lb.classList.add('acs-mb-1'); }
+      }
 
       const cta     = card.querySelector('.promo-cta');
       const ctaWrap = card.querySelector('.promo-cta-wrap');
       if (cta && ctaWrap && ctas[i] && o['CTA URL']) {
         cta.textContent = ctas[i];
         cta.href = o['CTA URL'];
-        // Red button on the light card, white button on the black one.
-        // Strip whichever base class the template ships so the two can't
-        // both apply to the dark card.
-        if (dark) {
-          cta.classList.remove('acs-button', 'acs-button5');
-          cta.classList.add('acs-button3');
-        }
         ctaWrap.style.display = '';
       }
 
@@ -705,6 +849,7 @@
 
     tpl.remove();
     sec.style.display = '';
+    revealOffersSection();
   }
 
   // ── Section: Special Programs (full 3-col width) ───────────────────
@@ -940,6 +1085,7 @@
       // shows empty card wells while the sheet loads. Builders tear down
       // their own section's skeletons as real cards are inserted.
       if (!IS_USED) renderSkeletons();
+      if (!IS_USED && !IS_399) applyTheme(cacheGet(THEME_CACHE));
 
       if (IS_USED) {
         const usedCsv = await fetchTab(TABS.used);
@@ -950,13 +1096,16 @@
         const leaseCsv = await fetchTab(TABS.leases399);
         await buildVehicleCards(csvToOffers(leaseCsv));
       } else {
-        const [leaseCsv, eventCsv, tzCsv, promoCsv, programsCsv] = await Promise.all([
+        const [leaseCsv, eventCsv, tzCsv, promoCsv, programsCsv, themeCsv] = await Promise.all([
           fetchTab(TABS.lease),
           fetchTab(TABS.event).catch(() => ''),
           fetchTab(TABS.tz_banner).catch(() => ''),
           fetchTab(TABS.promo).catch(() => ''),
           fetchTab(TABS.programs),
+          fetchTab(TABS.theme).catch(() => ''),
         ]);
+
+        buildTheme(themeCsv);
 
         await Promise.all([
           buildVehicleCards(csvToOffers(leaseCsv)),
