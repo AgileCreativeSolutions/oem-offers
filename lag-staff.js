@@ -1,6 +1,7 @@
 /* Lovering Auto Group | Meet Our Staff | dynamic departments from Google Sheet
    Shared by Nashua, Concord and Meredith staff pages. */
 (function () {
+  function start() {
   /* ===== CONFIG ===== */
   /* Lovering Auto Group Staff sheet: https://docs.google.com/spreadsheets/d/1nrObh_3It0VLOJv1HCh7XqMF6YRYQLoK01x_9Vza8c0/edit
      Each page names its store with data-lvn-store="Nashua" (or Concord, Meredith) on #lvn-staff.
@@ -18,6 +19,8 @@
   var storeKey = root.getAttribute("data-lvn-store");
   var cfg = STORES[storeKey];
   if (!cfg) {
+    var m = document.getElementById("lvn-dynamic");
+    if (m) m.classList.remove("is-loading");
     if (window.console) console.warn("LVN staff: unknown data-lvn-store", storeKey);
     return;
   }
@@ -237,4 +240,12 @@
       done();
       if (window.console) console.warn("LVN staff: could not load staff sheet", err);
     });
+  }
+
+  /* Wait for the page so #lvn-staff exists even if the platform loads this script early */
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", start);
+  } else {
+    start();
+  }
 })();
