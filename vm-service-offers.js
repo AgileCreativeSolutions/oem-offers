@@ -114,6 +114,18 @@ if (el) { band.appendChild(el); band.style.removeProperty("display"); }
 else { band.style.display = "none"; }
 }
 
+// No pipe separator in front of an item that starts a new line
+function markLineStarts(root) {
+root.querySelectorAll(".offer-includes").forEach(function (list) {
+var prevTop = null;
+Array.prototype.forEach.call(list.children, function (li) {
+var top = li.offsetTop;
+li.classList.toggle("vm-line-start", prevTop === null || top > prevTop + 2);
+prevTop = top;
+});
+});
+}
+
 function setText(card, cls, val) {
 var el = card.querySelector("." + cls);
 if (!el) return;
@@ -209,6 +221,15 @@ discWrap.style.display = any ? "" : "none";
 }
 
 root.classList.remove("vm-loading");
+markLineStarts(root);
+var t;
+window.addEventListener("resize", function () {
+clearTimeout(t);
+t = setTimeout(function () { markLineStarts(root); }, 150);
+});
+if (document.fonts && document.fonts.ready) {
+document.fonts.ready.then(function () { markLineStarts(root); });
+}
 }
 
 function boot(retries) {
