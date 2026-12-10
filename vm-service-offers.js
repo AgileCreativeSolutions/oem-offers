@@ -126,6 +126,24 @@ prevTop = top;
 });
 }
 
+// "Icon Band Color" / "Icon Color" rows: blank keeps the OEM stylesheet default,
+// any valid CSS color (e.g. #00665e) overrides it for that offer
+function validColor(v) {
+v = String(v || "").trim();
+if (!v) return "";
+if (window.CSS && CSS.supports && !CSS.supports("color", v)) return "";
+return v;
+}
+
+function setIconColors(card, data) {
+var band = card.querySelector(".offer-icon");
+if (!band) return;
+var bg = validColor(data["Icon Band Color"]);
+var fg = validColor(data["Icon Color"]);
+if (bg) band.style.backgroundColor = bg; else band.style.removeProperty("background-color");
+if (fg) band.style.color = fg; else band.style.removeProperty("color");
+}
+
 function setText(card, cls, val) {
 var el = card.querySelector("." + cls);
 if (!el) return;
@@ -135,6 +153,7 @@ else { el.style.display = "none"; }
 
 function fillCard(card, data) {
 setIcon(card, data["Offer Icon"]);
+setIconColors(card, data);
 setText(card, "offer-headline", data["Offer Headline"]);
 setText(card, "offer-title", data["Offer Title"]);
 setText(card, "offer-description", data["Offer Description"]);
