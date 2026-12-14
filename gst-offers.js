@@ -292,6 +292,7 @@
     'Programs Eyebrow Color':          ['--gst-sp-eyebrow', 'color'],
     'Programs Button Background':      ['--gst-sp-btn-bg', 'color'],
     'Programs Button Text Color':      ['--gst-sp-btn-text', 'color'],
+    'Button Hover Underline Color':    ['--gst-btn-underline', 'color'],
   };
 
   // Accepts any CSS color; bare hex without "#" is allowed too.
