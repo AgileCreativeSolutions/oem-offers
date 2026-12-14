@@ -246,8 +246,12 @@
   // as its fallback, so a blank or invalid cell simply keeps the default.
   // The last theme is cached so repeat visits paint in the event colors
   // before the sheet answers.
-  // Test page: <div data-gst-preview="next-event"></div> (or ?gst-preview=next-event)
-  const PREVIEW_NEXT = !!document.querySelector('[data-gst-preview="next-event"]') ||
+  // Test page: always previews the Next Event Theme. Recognized by its URL
+  // (/specials-test-page.htm, so it can't be lost when DDC re-saves the
+  // HTML), by a <div data-gst-preview="next-event"></div> marker, or by
+  // ?gst-preview=next-event on any page.
+  const PREVIEW_NEXT = /\/specials-test-page(\.htm)?(\/|$)/i.test(window.location.pathname) ||
+    !!document.querySelector('[data-gst-preview="next-event"]') ||
     /[?&]gst-preview=next-event(&|$)/i.test(window.location.search);
   const THEME_CACHE = PREVIEW_NEXT ? 'gst_theme_preview_v1' : 'gst_theme_v1';
   const THEME_MAP = {
