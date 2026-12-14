@@ -251,6 +251,7 @@
     /[?&]gst-preview=next-event(&|$)/i.test(window.location.search);
   const THEME_CACHE = PREVIEW_NEXT ? 'gst_theme_preview_v1' : 'gst_theme_v1';
   const THEME_MAP = {
+    'Event Banner Section Background': ['--gst-eb-section-bg', 'color'],
     'Specials Background':             ['--gst-specials-bg', 'color'],
     'Specials Background Image':       ['--gst-specials-bg-img', 'image'],
     'Specials Headline Color':         ['--gst-specials-title', 'color'],
