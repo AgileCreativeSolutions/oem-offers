@@ -154,6 +154,22 @@ const el = section.querySelector(`.${className}`);
 if (el) el.textContent = val;
 });
 
+// Hide each offer's disclaimer when its offer card is hidden or the text is blank,
+// then hide any Disclaimer dropdown that has nothing left to show
+section.querySelectorAll('[class*="disclaimer"]').forEach(function (el) {
+  var m = el.className.match(/(?:^|\s)offer-(\d+)-disclaimer(?:\s|$)/);
+  var card = m ? section.querySelector('.offer-' + m[1] + '-card') : null;
+  var cardHidden = !!card && card.style.display === 'none';
+  if (cardHidden || !el.textContent.trim()) el.style.display = 'none';
+});
+section.querySelectorAll('details').forEach(function (d) {
+  var lines = d.querySelectorAll('p');
+  var anyShown = Array.prototype.some.call(lines, function (p) {
+    return p.style.display !== 'none' && p.textContent.trim();
+  });
+  if (lines.length && !anyShown) d.style.display = 'none';
+});
+
 // ---- Links (anchors) ----
 const linkMap = {
 "cta-1": "CTA 1 Link",

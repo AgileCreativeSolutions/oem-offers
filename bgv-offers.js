@@ -192,7 +192,9 @@
       var oTerms    = o['offer_' + n + '_terms']    || '';
       var oNote     = o['offer_' + n + '_note']     || '';
 
-      if (!oHeadline) continue;
+      var oCard     = (o['offer_' + n + '_card'] || '').trim().toLowerCase();
+
+      if (!oHeadline || oCard === 'hide') continue;
 
       offerBlocks += [
         '<div class="acs-columns acs-six-lg acs-pb-4">',
@@ -265,15 +267,16 @@
                 phoneHtml,
               '</div>',
             '</div>',
-            /* Disclaimer */
+            /* Disclaimer (left out entirely when the sheet has none) */
+            disclaimerHTML ? [
             '<div class="acs-row acs-px-5 acs-py-3">',
               '<div class="acs-twelve">',
-                '<details closed class="acs-text-4 acs-lh-6">',
+                '<details class="acs-text-4 acs-lh-6">',
                   '<summary>Disclaimer</summary>',
                   disclaimerHTML,
                 '</details>',
               '</div>',
-            '</div>',
+            '</div>'].join('') : '',
           '</div>',
         '</div>',
       '</div>'
@@ -300,7 +303,9 @@
         var rows    = parseCSV(text);
         var all     = buildOffers(rows);
         var visible = all.filter(function (o) {
-          return (o.visibility || '').toLowerCase() !== 'hide';
+          // Skip hidden columns and empty slots (no title and no offer)
+          return (o.visibility || '').trim().toLowerCase() !== 'hide' &&
+                 !!(o.title_line_1 || o.offer_1_headline);
         });
 
         buildFilterNav();
