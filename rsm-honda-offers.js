@@ -160,6 +160,13 @@ function renderOffers(modelData) {
       const val = data[`Disclaimer ${n}`];
       if (el) { setText(el, val); el.style.display = val ? '' : 'none'; }
     });
+
+    // Hide the Disclaimers dropdown when no disclaimer lines have text
+    const detailsEl = section.querySelector('details');
+    if (detailsEl) {
+      const anyDisclaimer = [1, 2, 3].some(n => data[`Disclaimer ${n}`]);
+      detailsEl.style.display = anyDisclaimer ? '' : 'none';
+    }
   });
 
   // Build anchor nav
