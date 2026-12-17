@@ -155,6 +155,34 @@ el.textContent = value;
 }
 });
 
+// Hide disclaimers whose cards are hidden, or whose text is blank.
+// The lease disclaimer covers both lease cards, so it only hides when both are hidden.
+const disclaimerCards = {
+"lease-disclaimer": ["lease-card", "zero-down-lease-card"],
+"apr-disclaimer": ["apr-card"]
+};
+
+const cardShown = className => {
+const card = section.querySelector(`.${className}`);
+return !!card && card.style.display !== "none";
+};
+
+Object.entries(disclaimerCards).forEach(([disclaimerClass, cardClasses]) => {
+section.querySelectorAll(`.${disclaimerClass}`).forEach(span => {
+if (!cardClasses.some(cardShown) || !span.textContent.trim()) {
+(span.closest('p') || span).style.display = "none";
+}
+});
+});
+
+// If every line inside a disclaimer dropdown is hidden, hide the dropdown too
+section.querySelectorAll('details').forEach(details => {
+const lines = details.querySelectorAll('p');
+if (lines.length && [...lines].every(p => p.style.display === "none")) {
+details.style.display = "none";
+}
+});
+
 // Primary shopping link (Shopping Link)
 const primaryLink = data["Shopping Link"];
 const primaryEl = section.querySelector(".shopping-link");
