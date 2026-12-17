@@ -188,6 +188,25 @@ async function updateOffersFromSheet() {
             if (el) el.textContent = val;
         });
 
+        // Hide each offer's disclaimer when its offer card is hidden or the text is blank,
+        // then hide any Disclaimer dropdown that has nothing left to show
+        section.querySelectorAll('[class*="disclaimer"]').forEach(function (el) {
+          if (el.tagName === 'DETAILS') return;
+          var m = el.className.match(/(?:^|\s)offer-(\d+)-disclaimer(?:\s|$)/);
+          var card = m ? section.querySelector('.offer-' + m[1] + '-card') : null;
+          var cardHidden = !!card && card.style.display === 'none';
+          var line = el.tagName === 'P' ? el : (el.closest('p') || el);
+          if (cardHidden || !el.textContent.trim()) line.style.display = 'none';
+        });
+        section.querySelectorAll('details').forEach(function (d) {
+          var lines = d.querySelectorAll('p');
+          if (!lines.length) return;
+          var anyShown = Array.prototype.some.call(lines, function (p) {
+            return p.style.display !== 'none' && p.textContent.trim();
+          });
+          d.style.display = anyShown ? '' : 'none';
+        });
+
         Object.entries(linkMap).forEach(([className, key]) => {
             const value = data[key]?.value;
             if (!value) return;

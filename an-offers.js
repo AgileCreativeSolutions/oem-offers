@@ -45,34 +45,31 @@
   };
 
   // ── CSV PARSER ──────────────────────────────────────────────────────────────
+  // Quote-aware: a line break inside a quoted cell (e.g. a pasted disclaimer)
+  // stays in that cell instead of starting a new row and shifting the fields.
   function parseCSV(text) {
-    var rows  = [];
-    var lines = text.split('\n');
-    for (var i = 0; i < lines.length; i++) {
-      var line = lines[i].trim();
-      if (line) rows.push(splitCSVLine(line));
+    var rows = [], row = [], cell = '', inQuotes = false;
+    function endRow() {
+      row.push(cell.trim());
+      if (!(row.length === 1 && row[0] === '')) rows.push(row);   // skip blank lines
+      row = []; cell = '';
     }
-    return rows;
-  }
-
-  function splitCSVLine(line) {
-    var cols     = [];
-    var inQuotes = false;
-    var current  = '';
-    for (var i = 0; i < line.length; i++) {
-      var ch = line[i];
+    for (var i = 0; i < text.length; i++) {
+      var ch = text[i];
       if (ch === '"') {
-        if (inQuotes && line[i + 1] === '"') { current += '"'; i++; }
+        if (inQuotes && text[i + 1] === '"') { cell += '"'; i++; }
         else { inQuotes = !inQuotes; }
       } else if (ch === ',' && !inQuotes) {
-        cols.push(current.trim());
-        current = '';
+        row.push(cell.trim()); cell = '';
+      } else if ((ch === '\n' || ch === '\r') && !inQuotes) {
+        if (ch === '\r' && text[i + 1] === '\n') i++;
+        endRow();
       } else {
-        current += ch;
+        cell += ch;
       }
     }
-    cols.push(current.trim());
-    return cols;
+    if (cell !== '' || row.length) endRow();
+    return rows;
   }
 
   function val(rows, rowIndex, colIndex) {

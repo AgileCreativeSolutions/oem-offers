@@ -199,8 +199,16 @@
 
         // All disclaimers render at the same size (acs-text-4)
         var discBody = '';
+        // Disclaimer [n] matches footnote [n]: [1] lease, [2] finance, [3] Offer 3, [4] Offer 4.
+        // A hidden or empty panel takes its disclaimer with it.
+        var panelShown = [
+          showLease && !!leasePrice,
+          showFinance && !!financeRate,
+          showOffer3 && !!o3Value,
+          showOffer4 && !!o4Value
+        ];
         for (var d = 0; d < disclaimers.length; d++) {
-          if (disclaimers[d]) discBody += '<p class="acs-text-4 acs-mb-2">' + esc(disclaimers[d]) + '</p>';
+          if (disclaimers[d] && panelShown[d]) discBody += '<p class="acs-text-4 acs-mb-2">' + esc(disclaimers[d]) + '</p>';
         }
         var discHTML = discBody
           ? '<details class="acs-text-4 acs-lh-8 acs-pt-2 acs-px-5"><summary>Disclaimer</summary>' + discBody + '</details>'

@@ -104,6 +104,9 @@
         var ctaUrl       = get('CTA URL')  || '/new-inventory/index.htm?model=' + encodeURIComponent(model);
         var disc1        = get('Disclaimer [1]');
         var disc2        = get('Disclaimer [2]');
+        // Offer 3 / Offer 4 panels print [3] and [4] marks, so they need their own disclaimers
+        var disc3        = (showOffer3 && get('Offer 3 Value')) ? get('Disclaimer [3]') : '';
+        var disc4        = (showOffer4 && get('Offer 4 Value')) ? get('Disclaimer [4]') : '';
 
         navItems.push('<a href="#' + anchorId + '" class="acs-link-accent acs-nowrap">' + esc(model) + '</a>');
 
@@ -146,10 +149,12 @@
         if (showOffer3 && o3Value) panelHTML += buildPanel(o3Label || 'Offer 3', o3Value, 3, o3Term, o3Note);
         if (showOffer4 && o4Value) panelHTML += buildPanel(o4Label || 'Offer 4', o4Value, 4, o4Term, o4Note);
 
-        var discHTML = (disc1 || disc2)
+        var discHTML = (disc1 || disc2 || disc3 || disc4)
           ? '<div class="acs-row acs-pb-4 acs-bg-white acs-disclaimer-box"><div class="acs-twelve"><details class="acs-text-4 acs-lh-8 acs-px-5 acs-text-center acs-py-2"><summary>Disclaimer</summary>' +
               (disc1 ? '<p class="acs-text-4 acs-lh-5 acs-mb-2">' + esc(disc1) + '</p>' : '') +
               (disc2 ? '<p class="acs-text-4 acs-lh-5 acs-mb-2">' + esc(disc2) + '</p>' : '') +
+              (disc3 ? '<p class="acs-text-4 acs-lh-5 acs-mb-2">' + esc(disc3) + '</p>' : '') +
+              (disc4 ? '<p class="acs-text-4 acs-lh-5 acs-mb-2">' + esc(disc4) + '</p>' : '') +
             '</details></div></div>'
           : '';
 

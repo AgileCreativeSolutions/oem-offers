@@ -223,9 +223,17 @@ function renderAll(modelData) {
       const el = section.querySelector(`.${cls}`); if (el) el.textContent = val;
     });
 
-    // Disclaimer dropdown: only show if at least one disclaimer field has text.
-    const hasDisclaimer = ["Offer 1 Disclaimer", "Offer 2 Disclaimer", "Offer 3 Disclaimer", "Offer 4 Disclaimer"]
-      .some(k => (data[k]?.value || '').trim());
+    // Each offer's disclaimer shows only when its card is showing and has text.
+    // Disclaimer dropdown: only show if a VISIBLE offer has disclaimer text.
+    let hasDisclaimer = false;
+    [1, 2, 3, 4].forEach(i => {
+      const cardEl = section.querySelector(`.offer-${i}-card`);
+      const cardShown = !cardEl || cardEl.style.display !== "none";
+      const hasText = !!(data[`Offer ${i} Disclaimer`]?.value || '').trim();
+      const discEl = section.querySelector(`.offer-${i}-disclaimer`);
+      if (discEl && (!cardShown || !hasText)) discEl.style.display = "none";
+      if (cardShown && hasText) hasDisclaimer = true;
+    });
     const details = section.querySelector('details');
     if (details) details.style.display = hasDisclaimer ? '' : 'none';
 

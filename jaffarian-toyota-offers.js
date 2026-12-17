@@ -217,10 +217,12 @@ async function updateOffersFromSheet() {
     for (let n = 1; n <= OFFER_COUNT; n++) {
       const el = section.querySelector(`.offer-${n}-disclaimer`);
       const dv = cellVal(data, `Offer ${n} Disclaimer`);
+      // A hidden offer card takes its disclaimer with it
+      const showDisc = !!dv && offerVisible[n] !== false;
       if (el) {
         el.textContent = dv;
-        el.style.display = dv ? "" : "none";
-        if (dv) anyDisc = true;
+        el.style.display = showDisc ? "" : "none";
+        if (showDisc) anyDisc = true;
       }
     }
     const discWrap = section.querySelector('.disclaimer-band');

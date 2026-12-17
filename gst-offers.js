@@ -579,8 +579,18 @@
           setText(card, 'offer-' + n + '-terms', terms);
         }
         // Disclaimer paragraph (inside the rolled-up details)
-        setText(card, 'offer-' + n + '-disclaimer', disc ? (type ? type + ': ' + disc : disc) : '');
+        // (a hidden or empty offer card takes its disclaimer with it)
+        const offerShown = !(hidden || (!type && !headline && !terms));
+        setText(card, 'offer-' + n + '-disclaimer', (disc && offerShown) ? (type ? type + ': ' + disc : disc) : '');
       }
+
+      // Hide this card's Disclaimer dropdown if none of its offer disclaimers are showing
+      card.querySelectorAll('details').forEach(d => {
+        const lines = d.querySelectorAll('[class*="-disclaimer"]');
+        if (!lines.length) return;
+        const anyShown = Array.prototype.some.call(lines, p => p.style.display !== 'none' && p.textContent.trim());
+        d.style.display = anyShown ? '' : 'none';
+      });
 
       // A lone offer takes the full card width instead of sitting in a half
       // column, so long headlines stop wrapping a word per line. Two or more
